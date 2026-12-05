@@ -1,5 +1,11 @@
 # VOID WALKER: A Survival UI-Roguelike
 
+[![Competition Badge](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![Rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/Laoda726/void-walker-rogue/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![Reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/Laoda726/void-walker-rogue/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+
+*Official Entry for the [Best Space Exploration Game Bounty](https://make.fun/bounty/best-space-exploration-game-20261204-1200) on make.fun*
+
 Manage resources, face cosmic anomalies, and survive the Void in this pure frontend text-simulation.
 
 ## Core Features
