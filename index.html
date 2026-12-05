@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOID WALKER // Roguelike Space Survival</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            abyss: '#0A0A0C',
+            neon: '#00F0FF',
+            alert: '#FF4500',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-[#0A0A0C] text-[#E6F4F8] min-h-screen flex flex-col justify-between selection:bg-[#00F0FF]/30 selection:text-white">
+  <!-- Ambient tactical grid & scanlines -->
+  <div class="hud-backdrop" aria-hidden="true"></div>
+  <div class="hud-scanlines" aria-hidden="true"></div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col min-h-screen">
+
+    <!-- TOP HEADER -->
+    <header class="w-full mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-3">
+        <!-- Brand Logo + Subtitle -->
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-3">
+            <!-- Delta Emblem -->
+            <svg class="w-9 h-9 text-[#00F0FF] drop-shadow-[0_0_10px_rgba(0,240,255,0.65)]" viewBox="0 0 40 40" fill="none">
+              <path d="M20 4L36 33H27.5L20 19.2L12.5 33H4L20 4Z" stroke="currentColor" stroke-width="2.2" fill="rgba(0,240,255,0.12)" />
+              <path d="M14.5 29.5H25.5L20 20L14.5 29.5Z" fill="currentColor" />
+            </svg>
+            <h1 class="font-display text-xl sm:text-2xl font-bold tracking-[0.22em] text-white uppercase">
+              VOID WALKER
+            </h1>
+          </div>
+
+          <span class="hidden md:inline-block h-5 w-[1px] bg-white/20"></span>
+
+          <p class="hidden md:block font-mono-tech text-[11px] tracking-[0.28em] text-[#8FA8B8] uppercase">
+            EXPLORE &bull; SURVIVE &bull; EVOLVE
+          </p>
+        </div>
+
+        <!-- Right Telemetry & Utility Buttons -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <button
+            id="btn-open-logs"
+            type="button"
+            class="font-mono-tech text-xs tracking-wider px-3 py-1.5 border border-[#00F0FF]/30 bg-[#0D151E]/80 text-[#9ADCE6] hover:border-[#00F0FF] hover:text-[#00F0FF] hover:shadow-[0_0_12px_rgba(0,240,255,0.28)] transition-all rounded-sm cursor-pointer"
+          >
+            LOGS [<span id="logs-count">0</span>]
+          </button>
+
+          <button
+            id="btn-reset-header"
+            type="button"
+            title="Reboot Expedition"
+            class="font-mono-tech text-xs tracking-wider px-3 py-1.5 border border-white/15 bg-[#0D151E]/80 text-slate-300 hover:border-[#FF4500] hover:text-[#FF7A45] transition-all rounded-sm cursor-pointer"
+          >
+            REBOOT PROTOCOL
+          </button>
+
+          <div class="hidden sm:flex items-center gap-4 font-mono-tech text-xs text-[#8FA8B8]">
+            <span id="hud-clock">Sol 2176.08.14 &nbsp; 14:37:52</span>
+            <span class="flex items-center gap-2 text-[#00F0FF] tracking-widest font-semibold">
+              <span id="status-dot-top" class="w-2 h-2 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF] animate-pulse"></span>
+              <span id="status-label-top">ONLINE</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chamfered Header Bottom Line -->
+      <div class="relative flex items-center">
+        <div class="w-24 h-[2px] bg-[#00F0FF]/70 shadow-[0_0_8px_rgba(0,240,255,0.6)]"></div>
+        <div class="flex-1 header-divider-line"></div>
+        <div class="w-24 h-[2px] bg-[#00F0FF]/70 shadow-[0_0_8px_rgba(0,240,255,0.6)]"></div>
+      </div>
+    </header>
+
+    <!-- CENTER WORKSPACE: LEFT STATUS PANEL + MAIN ENCOUNTER PANEL -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-[310px_1fr] xl:grid-cols-[330px_1fr] gap-5 items-stretch">
+
+      <!-- LEFT PANEL: SHIP STATUS -->
+      <aside class="hud-frame-wrapper flex flex-col">
+        <span class="hud-corner hud-corner-tl"></span>
+        <span class="hud-corner hud-corner-tr"></span>
+        <span class="hud-corner hud-corner-bl"></span>
+        <span class="hud-corner hud-corner-br"></span>
+
+        <section class="hud-panel flex-1 flex flex-col justify-between p-5 sm:p-6">
+          <div>
+            <!-- Panel Title -->
+            <div class="flex items-center justify-between mb-5 pb-3 border-b border-white/10">
+              <div class="flex items-center gap-2.5">
+                <span class="w-[3px] h-4 bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]"></span>
+                <h2 class="font-display text-xs tracking-[0.22em] text-slate-200 font-semibold uppercase">
+                  SHIP STATUS
+                </h2>
+              </div>
+              <span id="threat-badge" class="font-mono-tech text-[10px] text-[#00F0FF]/80 tracking-widest">THREAT 1.0x</span>
+            </div>
+
+            <!-- 3 SVG Circular Progress Gauges -->
+            <div class="space-y-5">
+              <!-- FUEL GAUGE -->
+              <div class="flex items-center gap-4" data-stat="fuel">
+                <div class="relative w-[74px] h-[74px] shrink-0">
+                  <svg class="w-full h-full" viewBox="0 0 80 80">
+                    <circle class="gauge-ring-track" cx="40" cy="40" r="32" fill="none" stroke-width="5" />
+                    <circle
+                      id="ring-fuel"
+                      class="gauge-ring-progress glow-cyan"
+                      cx="40"
+                      cy="40"
+                      r="32"
+                      fill="none"
+                      stroke="#00F0FF"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                      stroke-dasharray="201.06"
+                      stroke-dashoffset="56.30"
+                    />
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center text-[#00F0FF]">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                      <path d="M4 20V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14" />
+                      <path d="M3 20h13" />
+                      <path d="M7 8h5v4H7z" />
+                      <path d="M15 9l3.5 3.5V17a1.5 1.5 0 0 0 3 0v-6l-2.5-2.5" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs tracking-wider text-slate-300 font-medium uppercase">Fuel</span>
+                    <span id="delta-fuel" class="font-mono-tech text-xs font-semibold"></span>
+                  </div>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="val-fuel" class="font-display text-2xl font-bold text-white tabular-nums">72%</span>
+                    <span class="font-mono-tech text-[11px] text-slate-400">/ 100%</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div id="bar-fuel" class="mini-bar-fill h-full bg-[#00F0FF] rounded-full" style="width: 72%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HULL GAUGE -->
+              <div class="flex items-center gap-4" data-stat="hull">
+                <div class="relative w-[74px] h-[74px] shrink-0">
+                  <svg class="w-full h-full" viewBox="0 0 80 80">
+                    <circle class="gauge-ring-track" cx="40" cy="40" r="32" fill="none" stroke-width="5" />
+                    <circle
+                      id="ring-hull"
+                      class="gauge-ring-progress glow-blue"
+                      cx="40"
+                      cy="40"
+                      r="32"
+                      fill="none"
+                      stroke="#00B8FF"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                      stroke-dasharray="201.06"
+                      stroke-dashoffset="24.13"
+                    />
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center text-[#00B8FF]">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                      <path d="M12 3l7 3v5c0 5-3 8.8-7 10-4-1.2-7-5-7-10V6l7-3z" />
+                      <path d="M12 7v10" opacity="0.55" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs tracking-wider text-slate-300 font-medium uppercase">Hull</span>
+                    <span id="delta-hull" class="font-mono-tech text-xs font-semibold"></span>
+                  </div>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="val-hull" class="font-display text-2xl font-bold text-white tabular-nums">88%</span>
+                    <span class="font-mono-tech text-[11px] text-slate-400">/ 100%</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div id="bar-hull" class="mini-bar-fill h-full bg-[#00B8FF] rounded-full" style="width: 88%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CREW GAUGE -->
+              <div class="flex items-center gap-4" data-stat="crew">
+                <div class="relative w-[74px] h-[74px] shrink-0">
+                  <svg class="w-full h-full" viewBox="0 0 80 80">
+                    <circle class="gauge-ring-track" cx="40" cy="40" r="32" fill="none" stroke-width="5" />
+                    <circle
+                      id="ring-crew"
+                      class="gauge-ring-progress glow-orange"
+                      cx="40"
+                      cy="40"
+                      r="32"
+                      fill="none"
+                      stroke="#FF6B1A"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                      stroke-dasharray="201.06"
+                      stroke-dashoffset="66.35"
+                    />
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center text-[#FF7A33]">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                      <circle cx="9" cy="8.5" r="3" />
+                      <path d="M3.5 19c0-2.8 2.4-4.5 5.5-4.5s5.5 1.7 5.5 4.5" />
+                      <circle cx="16.5" cy="9.5" r="2.3" />
+                      <path d="M15 14.8c2.7.2 4.8 1.6 4.8 4.2" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs tracking-wider text-slate-300 font-medium uppercase">Crew</span>
+                    <span id="delta-crew" class="font-mono-tech text-xs font-semibold"></span>
+                  </div>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="val-crew" class="font-display text-2xl font-bold text-white tabular-nums">67%</span>
+                    <span class="font-mono-tech text-[11px] text-slate-400">/ 100%</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div id="bar-crew" class="mini-bar-fill h-full bg-[#FF6B1A] rounded-full" style="width: 67%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sector Progression + Location & Ship Wireframe Footer -->
+          <div class="mt-6 pt-4 border-t border-white/10 space-y-4">
+            <!-- Sector Progression Indicator -->
+            <div class="bg-[#070B10]/70 border border-[#00F0FF]/20 px-3 py-2.5 rounded-sm">
+              <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 uppercase tracking-widest mb-1">
+                <span>SECTOR NAVIGATION</span>
+                <span id="sector-threat-label" class="text-[#00F0FF]">LOW THREAT</span>
+              </div>
+              <div id="sector-progress-text" class="font-mono-tech text-[10px] text-white font-semibold tracking-normal whitespace-nowrap">
+                SECTOR 01: [ &#9633; &#9633; &#9633; &#9633; &#9633; ] -&gt; JUMP GATES
+              </div>
+            </div>
+
+            <div class="flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-slate-300 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
+                <circle cx="12" cy="11" r="2" />
+              </svg>
+              <div class="min-w-0">
+                <div class="font-mono-tech text-[10px] tracking-[0.2em] text-slate-400 uppercase">LOCATION</div>
+                <div id="location-name" class="text-sm sm:text-base font-semibold text-white tracking-wide truncate">
+                  R-17 Nebula
+                </div>
+                <div id="location-coords" class="font-mono-tech text-[11px] text-slate-400 mt-0.5">
+                  (-312.6, 728.4, 19.7)
+                </div>
+              </div>
+            </div>
+
+            <!-- Glowing Cyan Ship Wireframe -->
+            <div class="wireframe-box px-4 py-2 flex items-center justify-center bg-[#070B10]/50">
+              <svg class="w-full max-w-[200px] h-[64px] text-[#00F0FF] drop-shadow-[0_0_8px_rgba(0,240,255,0.4)]" viewBox="0 0 240 90" fill="none">
+                <polygon points="120,6 131,26 135,54 128,76 112,76 105,54 109,26" stroke="currentColor" stroke-width="1.3" fill="rgba(0,240,255,0.06)" />
+                <polygon points="120,13 126,28 120,38 114,28" stroke="currentColor" stroke-width="1.1" />
+                <polygon points="109,32 22,58 14,68 78,64 106,58" stroke="currentColor" stroke-width="1.2" fill="rgba(0,240,255,0.04)" />
+                <polygon points="131,32 218,58 226,68 162,64 134,58" stroke="currentColor" stroke-width="1.2" fill="rgba(0,240,255,0.04)" />
+                <line x1="106" y1="42" x2="36" y2="62" stroke="currentColor" stroke-width="0.8" opacity="0.65" />
+                <line x1="134" y1="42" x2="204" y2="62" stroke="currentColor" stroke-width="0.8" opacity="0.65" />
+                <line x1="105" y1="50" x2="54" y2="65" stroke="currentColor" stroke-width="0.8" opacity="0.5" />
+                <line x1="135" y1="50" x2="186" y2="65" stroke="currentColor" stroke-width="0.8" opacity="0.5" />
+                <rect x="94" y="61" width="12" height="17" rx="2" stroke="currentColor" stroke-width="1.2" />
+                <rect x="134" y="61" width="12" height="17" rx="2" stroke="currentColor" stroke-width="1.2" />
+                <line x1="120" y1="38" x2="120" y2="82" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" opacity="0.7" />
+                <circle cx="100" cy="82" r="2" fill="#00F0FF" opacity="0.85" />
+                <circle cx="140" cy="82" r="2" fill="#00F0FF" opacity="0.85" />
+              </svg>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- MAIN PANEL: EVENT HORIZON + DECISION TERMINAL -->
+      <section class="hud-frame-wrapper flex flex-col">
+        <span class="hud-corner hud-corner-tl"></span>
+        <span class="hud-corner hud-corner-tr"></span>
+        <span class="hud-corner hud-corner-bl"></span>
+        <span class="hud-corner hud-corner-br"></span>
+
+        <div class="hud-panel flex-1 flex flex-col justify-between p-6 sm:p-8 lg:p-10 min-h-[560px] overflow-hidden">
+          <!-- Right-side Background Artwork + Gradient Mask -->
+          <div class="scene-illustration-layer" aria-hidden="true">
+            <div class="scene-fallback-gradient"></div>
+            <img
+              id="scene-image"
+              class="scene-img"
+              src="./assets/mining_station.jpg"
+              alt="Deep Space Encounter Visual"
+            />
+            <div class="scene-vignette"></div>
+          </div>
+
+          <!-- Top/Middle Narrative Content -->
+          <div id="event-content" class="relative z-10 max-w-[680px] animate-event-in">
+            <!-- Category Tag & Encounter Counter -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span id="event-tag-bar" class="w-1.5 h-3.5 bg-[#FF4500] shadow-[0_0_8px_#FF4500]"></span>
+                <span id="event-category" class="font-mono-tech text-xs tracking-[0.24em] text-[#FF6B2B] font-semibold uppercase">
+                  // ENCOUNTER
+                </span>
+              </div>
+              <span id="jump-counter" class="font-mono-tech text-[11px] tracking-widest text-slate-300 bg-black/55 px-2.5 py-1 border border-white/15 rounded-sm">
+                SECTOR 01 &bull; NODE 0/5
+              </span>
+            </div>
+
+            <!-- Last Action Resolution Banner -->
+            <div
+              id="outcome-banner"
+              class="hidden mb-4 px-3.5 py-2.5 border bg-black/65 backdrop-blur-md rounded-sm font-mono-tech text-xs"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="outcome-badge" class="font-semibold tracking-wider"></span>
+                <span id="outcome-deltas" class="text-[11px]"></span>
+              </div>
+              <p id="outcome-text" class="mt-1 text-slate-200"></p>
+            </div>
+
+            <!-- Event Title -->
+            <h2 id="event-title" class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-white leading-[1.3] tracking-wide mb-5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+              Abandoned Mining Station detected on long-range radar.
+            </h2>
+
+            <!-- Event Description List -->
+            <ul id="event-description" class="space-y-2.5 text-sm sm:text-[15.5px] text-[#C8DCE6] leading-relaxed mb-6">
+            </ul>
+
+            <!-- Suggestion Callout -->
+            <div id="suggestion-box" class="mb-7">
+              <div class="font-mono-tech text-[11px] tracking-[0.22em] text-[#00F0FF] uppercase mb-2">
+                // SUGGESTION
+              </div>
+              <div class="flex items-center gap-3 pl-1">
+                <span class="w-[3px] h-5 bg-[#00F0FF] shadow-[0_0_10px_#00F0FF] shrink-0"></span>
+                <p id="event-suggestion" class="text-sm sm:text-[15px] text-white/95 font-medium"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM BAR: DECISION TERMINAL -->
+          <div class="relative z-10 pt-3">
+            <div id="action-buttons" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <!-- Dynamically rendered by js/app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER BAR -->
+    <footer class="w-full mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="footer-dot" class="w-2 h-2 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]"></span>
+          <span id="footer-status" class="font-mono-tech text-[11px] tracking-[0.2em] text-[#00F0FF] uppercase">
+            SYSTEM READY
+          </span>
+        </div>
+        <span class="hidden sm:inline-block w-12 h-[1px] bg-white/20"></span>
+        <span id="footer-message" class="font-mono-tech text-[11px] tracking-[0.18em] text-slate-400 uppercase truncate">
+          A NEW JOURNEY AWAITS...
+        </span>
+      </div>
+
+      <div class="hazard-stripes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MISSION LOG MODAL -->
+  <div
+    id="logs-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="logs-modal-title"
+  >
+    <div class="hud-frame-wrapper w-full max-w-2xl">
+      <span class="hud-corner hud-corner-tl"></span>
+      <span class="hud-corner hud-corner-tr"></span>
+      <span class="hud-corner hud-corner-bl"></span>
+      <span class="hud-corner hud-corner-br"></span>
+
+      <div class="hud-panel p-6 max-h-[80vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+          <div class="flex items-center gap-2.5">
+            <span class="w-[3px] h-4 bg-[#00F0FF]"></span>
+            <h3 id="logs-modal-title" class="font-display text-sm tracking-[0.2em] text-white uppercase">
+              LOGS // EXPEDITION TELEMETRY
+            </h3>
+          </div>
+          <button
+            id="btn-close-logs"
+            type="button"
+            class="font-mono-tech text-xs px-2.5 py-1 border border-white/20 text-slate-300 hover:border-[#00F0FF] hover:text-[#00F0FF] cursor-pointer"
+          >
+            CLOSE [ESC]
+          </button>
+        </div>
+
+        <div id="logs-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1 font-mono-tech text-xs">
+          <p class="text-slate-400">No mission decisions recorded yet. Select an action to begin.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts -->
+  <script src="./js/events.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
